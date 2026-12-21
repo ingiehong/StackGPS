@@ -7,16 +7,17 @@ function [transformation, fit, registered_image, t] = reg3D(fixed, target, bVerb
 %tic
 [execution_path,~,~] = fileparts( mfilename('fullpath') );
 
-if nargin<3 || isempty(bVerbose) 
+if nargin<3 || isempty(bVerbose)
     options.verbose=false;
 else
     options.verbose=bVerbose;
 end
 
+% The parameter files live next to this function (fullfile: any platform)
 if ndims(fixed.data)==5 % Multimodal or monomodal registration
-    [t, immreg, iterinfo] = elastix([execution_path '\Parameters_Rigid_3Dto3D_MultiChannel.txt'], fixed, target, options);
+    [t, immreg, iterinfo] = elastix(fullfile(execution_path, 'Parameters_Rigid_3Dto3D_MultiChannel.txt'), fixed, target, options);
 else
-    [t, immreg, iterinfo] = elastix([execution_path '\Parameters_Rigid_3Dto3D.txt'], fixed, target, options);
+    [t, immreg, iterinfo] = elastix(fullfile(execution_path, 'Parameters_Rigid_3Dto3D.txt'), fixed, target, options);
 end
 
 %elapsed_time=toc;
@@ -24,5 +25,11 @@ end
 transformation=t.TransformParameters;
 registered_image=immreg.data;
 %imagesc(immreg.data)
-fit=iterinfo.Metric(length(iterinfo.Metric));
-
+% Final elastix metric value: that of the finest resolution level, which
+% gives the result. The top fields of iterinfo describe the coarsest level
+% (R0); iterinfo.Level{end} is the finest (gerardus fork, December 2026).
+if isfield(iterinfo, 'Level') && ~isempty(iterinfo.Level) && ~isempty(iterinfo.Level{end}.Metric)
+    fit = iterinfo.Level{end}.Metric(end);
+else
+    fit = iterinfo.Metric(end);
+end

@@ -161,7 +161,8 @@
 (WriteResultImage "true" "true")
 
 // The pixel type and format of the resulting deformed moving image
-(ResultImagePixelType "short")
+// "float" keeps the full range of 16-bit data ("short" wraps values >= 2^15)
+(ResultImagePixelType "float")
 (ResultImageFormat "mhd")
 
 

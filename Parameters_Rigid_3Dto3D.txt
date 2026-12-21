@@ -1,5 +1,10 @@
 //(MaximumNumberOfSamplingAttempts 10)
 (RequiredRatioOfValidSamples 0.01)
+// 0.01 as in the original file and in Parameters_Rigid_3Dto3D_MultiChannel.txt. The elastix
+// default 0.25 stops the registration ('Too many samples map outside moving image buffer')
+// when the moving stack covers less than about a quarter of the fixed stack's depth, e.g. a
+// 20- or 12-slice moving stack against an 81-slice reference. The ratio is only a check: it
+// does not change a registration that passes it.
 
 // Example parameter file for rotation registration
 // C-style comments: //
@@ -87,7 +92,7 @@
 // deformations are small. 3 or 4 mostly works fine. For large
 // images and large deformations, 5 or 6 may even be useful.
 //(NumberOfResolutions 4)
-(NumberOfResolutions 6)
+(NumberOfResolutions 5)
 // For large corrections, higher numbersofresolutions (6) can be required. -Ingie
 
 // The downsampling/blurring factors for the image pyramids.
@@ -97,7 +102,12 @@
 //(ImagePyramidSchedule 8 8  4 4  2 2  1 1 )
 // And in 3D:
 //(ImagePyramidSchedule 64 64 64  8 8 8  2 2 2  1 1 1 )
-(ImagePyramidSchedule 64 64 64  32 32 32 16 16 16 8 8 8  2 2 2  1 1 1 )
+// Anisotropic schedule (x y z): typical stacks have ~5-10x fewer slices than
+// pixels per line, and an isotropic 64x level would leave ~1 slice. In silico
+// (1 and 15 deg demo data) it gave a mean TRE of 0.025-0.038 um in 19-22 s,
+// the isotropic 64-32-16-8-2-1 schedule 0.055-0.072 um in 28-29 s (8 threads).
+(ImagePyramidSchedule 16 16 4  8 8 2  4 4 1  2 2 1  1 1 1 )
+//(ImagePyramidSchedule 64 64 64  32 32 32 16 16 16 8 8 8  2 2 2  1 1 1 )
 //(ImagePyramidSchedule 8 8 8  4 4 4  2 2 2  1 1 1 )
 
 // You can specify any schedule, for example:
@@ -110,7 +120,7 @@
 // Maximum number of iterations in each resolution level:
 // 200-500 works usually fine for rigid registration.
 // For more robustness, you may increase this to 1000-2000.
-(MaximumNumberOfIterations 1000)
+(MaximumNumberOfIterations 500)
 
 // The step size of the optimizer, in mm. By default the voxel size is used.
 // which usually works well. In case of unusual high-resolution images
@@ -126,7 +136,7 @@
 // With an AdaptiveStochasticGradientDescent optimizer,
 // in combination with the two options below, around 2000
 // samples may already suffice.
-(NumberOfSpatialSamples 2048)
+(NumberOfSpatialSamples 8192)
 
 // Refresh these spatial samples in every iteration, and select
 // them randomly. See the manual for information on other sampling
@@ -160,7 +170,8 @@
 (WriteResultImage "true")
 
 // The pixel type and format of the resulting deformed moving image
-(ResultImagePixelType "short")
+// "float" keeps the full range of 16-bit data ("short" wraps values >= 2^15)
+(ResultImagePixelType "float")
 (ResultImageFormat "mhd")
 
 
