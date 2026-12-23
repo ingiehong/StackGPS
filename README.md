@@ -1,5 +1,5 @@
 ![StackGPS screenshot](GUI/StackGPS_screenshot.jpg)
-# StackGPS v1.3 #
+# StackGPS v1.4 #
 ### Ingie Hong @ Johns Hopkins Medical Institute, 2017 ###
 
 For the rigid registration of 2D or 3D image stacks and visualization of the results.
@@ -13,76 +13,88 @@ Sister hardware designs for rodent head fixation rigs are available: [Go^2-stage
 
 **Installation**: 
 
-0. Works on Windows 10/11, Matlab 2017-2023 and R2026b (the December 2026 changes were tested in R2026b). No toolboxes are needed: the Image Processing Toolbox is used when installed, and TIF files are read without Java. Installation should take less than 20 minutes.
-1. Install elastix (https://github.com/SuperElastix/elastix/releases; 4.9.0 and 5.3.1 tested, 5.x is faster)
-	(add elastix.exe folder to PATH in Windows System Properties -> Environment Variables panel, and check accessibility to elastix.exe and transformix.exe at command prompt; restart MATLAB afterwards)
-2. Install elastix wrapper (https://github.com/rcasero/gerardus but please use fork https://github.com/ingiehong/gerardus.git for sustained compatibility)
-	(add matlab/ElastixToolbox and matlab/FileFormatToolbox to MATLAB path. MATLAB without Java, such as R2026b, needs the fork's December 2026 ElastixToolbox and FileFormatToolbox fixes, with which elastix results are read without Java)
-3. Install StackGPS (download and add folder and GUI subfolder to MATLAB path)
-4. If you need Scanimage TIF support, download scim_openTif.m and parseHeader.m from the 3.8 release or make scanimage.util.opentif available from later versions (https://docs.scanimage.org/About/Download%2BScanImage.html).
-5. For image file formats other than TIF, download OME BIO-FORMATS Matlab toolbox (https://www.openmicroscopy.org/bio-formats/) and add to MATLAB path.
+0. Written for MATLAB R2017a to R2026b and GNU Octave, on Windows, Linux and macOS (StackGPS runs elastix the same way on every system). Version 1.4 was tested on synthetic demo stacks (1° and 15° tilt; they are not in this repository) with elastix 4.9.0 and 5.3.1: in MATLAB R2026b (also the GUI, with elastix 5.3.1) and GNU Octave 11.3 on Windows 11, where the results equal those of the earlier code with the gerardus fork (https://github.com/ingiehong/gerardus), and in GNU Octave 11.3 on Ubuntu 22.04 (WSL 2), where, when the TIFF files are read as 16-bit (see 6.), the 3D results equal those on Windows to about 1e-15 and the 2D results differ by up to 2 slices and 1°, as they can with another number of threads (on Ubuntu 20.04 only elastix 4.9.0 starts: see 1.). Not tested: macOS, MATLAB on Linux or macOS, MATLAB releases before R2026b, images from a microscope. No toolboxes are needed: the Image Processing Toolbox is used when installed, and TIF files are read without Java. Installation should take less than 20 minutes.
+1. Install elastix (https://github.com/SuperElastix/elastix/releases; 4.9.0 and 5.3.1 tested; 5.3.1 was several times faster on the demo data with elastix's default number of threads). StackGPS runs the elastix and transformix programs itself: no MATLAB wrapper toolbox is needed (earlier versions used gerardus; it may stay on the path, StackGPS does not use it).
+	- Windows: unzip elastix-5.3.1-windows.zip (x64), e.g. to C:\elastix-5.3.1 (elastix.exe, transformix.exe and their DLLs stay together). If elastix does not start (missing DLL), install the Microsoft Visual C++ Redistributable (x64). elastix 4.9.0 cannot open files whose path has letters outside the Windows ANSI code page (e.g. Korean letters on a Western European Windows), but StackGPS gives it only the names of the files in its temporary folder: the temporary folder (see below) and the elastix folder may have such letters (tested), except a `\\server\share` or `\\?\` temporary folder, whose files elastix gets by their full paths. The path of the elastix 4.9.0 folder must not have a letter that Windows turns into a double quote for elastix (e.g. U+FF02, U+2033 or U+02BA; 5.3.1 is not affected): elastix 4.9.0 then gets none or only some of its arguments, and the error says only that elastix wrote no TransformParameters.0.txt (or transformix no result image) or that an option is missing.
+	- Linux: unzip elastix-5.3.1-ubuntu.zip, e.g. to ~/elastix-5.3.1 (folders bin and lib). It is built on Ubuntu 22.04 for x86_64 and needs glibc 2.35 or newer (Ubuntu 22.04 or newer); on an older Linux it stops with a GLIBC_2.35 or GLIBCXX error: then use elastix-4.9.0-linux.tar.bz2 (it starts on Ubuntu 20.04) or, untested, elastix-5.1.0-linux.zip (built on Ubuntu 20.04) or the elastix package of your distribution (Debian, and Ubuntu 22.04 or newer; amd64). If unzip lost the execute permission: chmod +x ~/elastix-5.3.1/bin/elastix ~/elastix-5.3.1/bin/transformix. For an elastix folder as in the downloads (bin, and next to it a lib folder with the elastix ANN library), StackGPS puts the lib folder first on LD_LIBRARY_PATH when it starts elastix (4.9.0 needs this; 5.3.1 finds its lib folder itself); for an elastix installed with the system (e.g. /usr/bin/elastix) it does not add a folder. In MATLAB it also leaves MATLAB's own library folders out of LD_LIBRARY_PATH for elastix: their libraries can be older than the ones elastix was built with. An older libstdc++ in a folder on LD_LIBRARY_PATH, e.g. that of an activated conda environment, also stops elastix with a GLIBCXX or CXXABI error (the error message of StackGPS says where that library is): start MATLAB or Octave without that folder on LD_LIBRARY_PATH.
+	- macOS (not tested: no Mac was available): unzip elastix-5.3.1-macos.zip, e.g. to /Applications/elastix-5.3.1 (folders bin and lib). This build is for Apple silicon (arm64) only; on an Intel Mac use elastix-5.2.0-mac.zip (x86_64; there is no 4.9.0 build for macOS; on Apple silicon an Intel build needs Rosetta 2: softwareupdate --install-rosetta). When the elastix folder has the folders bin and lib, StackGPS sets DYLD_LIBRARY_PATH to that lib folder in the command that starts elastix, for a build that needs it: according to Apple, macOS removes this variable when it starts a protected program such as /bin/sh, so a DYLD_LIBRARY_PATH set in MATLAB would not reach elastix. macOS may block downloaded programs that are not notarized: remove the quarantine flag with xattr -dr com.apple.quarantine /Applications/elastix-5.3.1 (or allow elastix under System Settings > Privacy & Security after a first attempt). If unzip lost the execute permission: chmod +x /Applications/elastix-5.3.1/bin/elastix /Applications/elastix-5.3.1/bin/transformix.
+	- How StackGPS finds elastix: the environment variable STACKGPS_ELASTIX_PATH, if set, is the folder of elastix and transformix or an elastix folder with a bin subfolder; e.g. in MATLAB or Octave: setenv('STACKGPS_ELASTIX_PATH', 'C:\elastix-5.3.1') (also in startup.m or `~/.octaverc`). It may start with `~` for your home folder (`~/elastix-5.3.1`), and a relative folder is taken from the current folder (on Windows, a folder such as D:elastix only if D: is the drive of the current folder). Otherwise the absolute folders of the PATH are searched in their order (elastix.exe on Windows; on Linux and macOS, as in a shell, only files that you may execute, except that a file that everyone may execute is taken even on a file system mounted noexec). On Windows, add the elastix folder to PATH in System Properties -> Environment Variables and restart MATLAB; check with elastix --version at a command prompt. On Linux and macOS, MATLAB started from the desktop or Dock may not see the PATH of your shell: STACKGPS_ELASTIX_PATH works in every case.
+	- The shell: on Linux and macOS, MATLAB starts elastix through the shell named in MATLAB_SHELL, else in SHELL (your login shell), else /bin/sh; GNU Octave always uses /bin/sh. The command lines were tested with sh (dash), bash and busybox sh, and the Linux tests ran in GNU Octave (through /bin/sh); MATLAB on Linux and macOS, and so its use of SHELL (e.g. zsh, the login shell of macOS), was not tested. If your login shell is fish, csh or tcsh, start MATLAB with MATLAB_SHELL=/bin/sh, e.g. env MATLAB_SHELL=/bin/sh matlab.
+	- Threads: elastix uses all logical processors. setenv('STACKGPS_ELASTIX_THREADS', '4') runs it with -threads 4 (unset: elastix's default). Results can differ slightly with the number of threads and between the Windows and Linux builds of elastix (for a 2D frame, even the best slice: up to 2 slices on the demo data).
+	- Temporary files (the images for elastix, a copy of the parameter file and the results) go to a new folder named `stackgps_<unique>` in tempdir, or in the folder STACKGPS_TMPDIR (which may also start with ~), and are deleted afterwards; setenv('STACKGPS_KEEP_TEMP', '1') keeps them and prints where they are. elastix runs in that folder and gets the files there by their names, so no library in the current folder of MATLAB can be loaded into elastix, and on Linux and macOS the path of the folder may have spaces, % and other special characters (earlier versions gave elastix full paths: a % spoiled the result images, and elastix 4.9.0 stopped at a space). If MATLAB is interrupted (Ctrl-C) or closed during a registration, such a folder can stay behind and elastix can go on running until it has finished: delete the folder when elastix has stopped. On Windows, StackGPS starts elastix through cmd.exe, which cannot be given names with %, ! or ". Only two folders reach it: the folder of elastix and the temporary folder. If one of them has such a character in its path, move elastix (STACKGPS_ELASTIX_PATH or the PATH) or set STACKGPS_TMPDIR to another folder; the images and parameter files themselves may be anywhere. cmd.exe cannot use a `\\server\share` folder as its current folder: with such a STACKGPS_TMPDIR, elastix runs in the current folder of MATLAB or Octave and gets the full paths of its files. MATLAB can also use a `\\?\` STACKGPS_TMPDIR (elastix then gets full paths too); GNU Octave cannot use one with a drive letter (its fullfile turns `\\?\C:\` into `\\?C:\`, so the temporary folder cannot be made): give it the folder without `\\?\`. Windows programs such as elastix cannot use paths of more than 259 characters: on Windows the path of tempdir or STACKGPS_TMPDIR may have at most 181 characters in MATLAB and 209 in GNU Octave, and StackGPS stops with a message before it starts elastix when it is longer.
+2. Install StackGPS (download and add folder and GUI subfolder to the MATLAB or GNU Octave path)
+3. If you need Scanimage TIF support, download scim_openTif.m and parseHeader.m from the 3.8 release or make scanimage.util.opentif available from later versions (https://docs.scanimage.org/About/Download%2BScanImage.html). StackGPS averages the frames of each slice (tested only with generated files) and does not read the pixel size of ScanImage files: enter it.
+4. For image file formats other than TIF, download OME BIO-FORMATS Matlab toolbox (https://www.openmicroscopy.org/bio-formats/) and add to MATLAB path.
 	(Bio-Formats runs on Java. MATLAB R2026b and later do not include Java: install the "MATLAB Support for OpenJDK" add-on or another OpenJDK, e.g. Eclipse Temurin 21, and select it with jenv. bfmatlab 9 needs Java 11 or newer; with a MATLAB that runs Java 8, use bfmatlab 8.x. ImageJ and OME TIFF files need no Bio-Formats. With Java and bfmatlab, OME-TIFFs are read through Bio-Formats, which reads a file whose unit is not an OME unit symbol (e.g. um instead of µm) as a plain TIFF: then check the pixel size and channels that StackGPS reports, or read the file without bfmatlab on the path.)
-6. The GUI is a GUIDE app. It runs in R2026b (tested), but the GUIDE editor was removed in R2025a: to change its layout, use an earlier release or the GUIDE to App Designer Migration Tool.
-7. GNU Octave (11) runs the command-line functions, not the GUI. The image package is optional and does not change the registration (when it is loaded, highpassfilt2 and the comparison plots use its imgaussfilt and imshowpair); the statistics package is not needed. Octave reads the pixel size stored in ImageJ and OME TIFF files but cannot store one (save_tif warns and writes plain 8- or 16-bit pages, without pixel size, channels or frames). Its imread reads only unsigned 8- and 16-bit TIFF data correctly: 32- and 64-bit float, 32-bit integer and signed 16-bit TIFFs arrive as unsigned 16-bit values, and signed 8-bit TIFFs as unsigned 8-bit values (scaled, clipped or wrapped). With Java and bfmatlab, OME-TIFFs of these types are read correctly through Bio-Formats.
+5. The GUI is a GUIDE app. It runs in R2026b on Windows (tested: Open, Register in 3D and 2D, Movie, Save, Transform, Switch, error dialogs), but the GUIDE editor was removed in R2025a: to change its layout, use an earlier release or the GUIDE to App Designer Migration Tool.
+6. GNU Octave (11) runs the command-line functions, not the GUI. The image package is optional and does not change the registration (when it is loaded, highpassfilt2 and the comparison plots use its imgaussfilt and imshowpair); the statistics package is not needed. Octave reads the pixel size stored in ImageJ and OME TIFF files but cannot store one (save_tif warns and writes plain 8- or 16-bit pages, without pixel size, channels or frames). Its imread reads only unsigned 8- and 16-bit TIFF data correctly: 32- and 64-bit float, 32-bit integer and signed 16-bit TIFFs arrive as unsigned 16-bit values, and signed 8-bit TIFFs as unsigned 8-bit values (scaled, clipped or wrapped). With Java and bfmatlab, OME-TIFFs of these types are read correctly through Bio-Formats. Some Octave builds (e.g. Octave 11.3 from conda-forge on Linux) use a GraphicsMagick limited to 8 bits (Octave warns: your version of GraphicsMagick limits images to 8 bits per pixel): they read 16-bit TIFFs as 8-bit values and save_tif writes 8-bit pages, which changes the registration; check that class(imread('stack.tif')) is uint16. Without a display (DISPLAY not set, e.g. over ssh), Octave exits at the first figure or waitbar of StackGPS (Can't open display). Octave 11.3 can crash when it exits after a waitbar was shown (Linux: exit status 139, a segmentation fault; Windows: exit code -1073741819, i.e. 0xC0000005, which Git Bash shows as 139), after StackGPS has finished. TIFF files written by Octave store the file name they were saved under (e.g. a full path) in the TIFF tag DocumentName. GNU Octave on Linux handles only folder names in UTF-8, which current Linux systems use: if the elastix folder, the temporary folder, a folder on LD_LIBRARY_PATH or, when STACKGPS_ELASTIX_PATH is not set, any folder of the PATH has a name with other bytes (e.g. Latin-1), Octave stops with an invalid UTF-8 error.
 
 **Getting Started**:
 
-0. Run stackGPS (without any arguments this function loads the GUI but it also can be used as the main command prompt function)
-1. Set options including voxel size (um; read from ImageJ or OME metadata when the files store it: check it, as a wrong pixel size distorts the measured tilt. If only one file stores it, the boxes of the other image that were not typed get the same values at Register; if neither does, enter the pixel sizes of both images) and high-pass filtering
-2. Load fixed image and moving image to register
-3. Press register button to initiate registration (Results should be visible in GUI like above and in text in command line)
-4. Physically apply resulting shift recommendations and acquire another moving image. Go to 2 and repeat registration.
+0. Run stackGPS (without any arguments this function loads the GUI, in MATLAB only (GNU Octave stops with stackGPS:noGUI), but it also can be used as the main command prompt function: help stackGPS)
+1. Set options including voxel size (um; read from ImageJ or OME metadata when the files store it: check it, as a wrong pixel size distorts the measured tilt. If only one file stores it, the boxes of the other image that were not typed get the same values at Register; if neither does, enter the pixel sizes of both images), the channels to register (Channel box: 1, [1 2], or 0 for all) and high-pass filtering (Open loads every channel; both settings apply at Register, and saved results are not filtered)
+2. Load fixed image and moving image to register (acquire the moving stack with the pixel size, image size and number of slices of the reference: the shift is measured between the first voxels of the two stacks, so a stack of another extent centred on the same spot reports about half the difference in extent as a shift)
+3. Press register button to initiate registration (Results should be visible in GUI like above and in text in command line: the shift in um and the Euler angles, or for a 2D frame the shift, angle and depth; the command window also gives the optical-axis tilt and the goniometer settings that remove it)
+4. Turn the goniometers by the settings in the command window, not by the Euler angles of the GUI (dialling those leaves a tilt: about 1.5° for a 15° offset). The settings assume that the goniometer that rotates about image Y is mounted below the other and that the dials turn in the positive direction: check the direction of each goniometer once (turn it by +2°, register and compare). For another layout, give it in a struct, e.g. verbalize_tranformation(sg.transformation, struct('lower', 'x', 'sign_y', -1)) (help goniometer_settings). Then correct the shift, acquire another moving image, go to 2 and repeat registration until the tilt is below 1°; the in-plane rotation cannot be removed with the goniometers.
 
 - Alternative command-line workflow
-1. Use demo_startGPS.m script to quickly start aligning images.
+1. Use demo_startGPS.m script to quickly start aligning images. The demo scripts set pixel sizes (389/512 um in demo_startGPS.m and demo_continueGPS.m, 389/3/1024 um in demo_stackGPS_batch.m) that override those stored in the files: change them, or set moving_res and fixed_res to [] to read them.
 2. compare3D allows easy visualization of the 3D alignment.
 3. When a reference image is already loaded, use the demo_continueGPS.m script to load just a moving image.
-4. For batch registration of multiple moving images to one fixed image, start with the demo_stackGPS_batch.m script.
+4. For batch registration of multiple moving images to one fixed image, start with the demo_stackGPS_batch.m script; the registered stacks, the fixed stack and stackGPS_batch_log.csv go to a Registered folder next to the moving files.
+5. apply_transformation resamples other files or channels with the transform t of a 3D registration.
         
 **App pseudocode**:
 
 1. Open moving target image (2D or 3D Moving)
 2. Open reference Z-stack (2D or 3D Fixed)
 3. Run elastix (rigid registration mode) to either: 
-  a.register 2D moving image on to each slice of the 2D or 3D fixed reference image.
-  b.register 3D moving image to the 3D fixed reference image.
+   - a. register 2D moving image on to each slice of the 2D or 3D fixed reference image, and pick the slice with the highest normalized cross-correlation.
+   - b. register 3D moving image to the 3D fixed reference image.
 4. Check validity of registration and visualize registration.
-5. Present parameters for adjustment of microscope/sample position.
+5. Present parameters for adjustment of microscope/sample position (shift, Euler angles, optical-axis tilt and goniometer settings).
 
 **Later features to work on**:
 
 1. Automatic positioning for Scanimage/Prariescan
-2. Tilt adjustment (3D to 3D fitting) (done in v1.1)
-3. Multi-resolution image adaptation (done in v1.1)
-4. Plots for fit
-5. Automatic image header reading - for dimension/channel/XYZ spacing information etc. (done in v1.3 through OME)
+2. Tilt adjustment (3D to 3D fitting) (done in v1.1; goniometer settings in v1.4)
+3. Multi-resolution image adaptation (done in v1.1; anisotropic image pyramid in v1.4)
+4. Plots for fit (2D: the NCC of each slice; 3D: not yet)
+5. Automatic image header reading - for dimension/channel/XYZ spacing information etc. (done in v1.3 through OME; ImageJ and OME TIFF without Java in v1.4; not for ScanImage files)
 6. Option to use a subvolume of the reference image.
-7. Support for multi-channel image registration (done in v1.2)
+7. Support for multi-channel image registration (done in v1.2; channel selection repaired in v1.4)
 8. Create GUI (done in v1.3) 
 
 **Updates**:
 
-Unreleased (December 2026)
--Runs on MATLAB R2026b without toolboxes or Java (with the matching gerardus fixes) and in GNU Octave
--Float registration output: 16-bit values of 32768 and more no longer wrap
--Pixel size read from ImageJ and OME TIFF metadata; resolution vectors are [rows(Y) cols(X) slices(Z)]; if only one image has a pixel size, the other image gets it (in the GUI, only the boxes that were not typed)
--OME-TIFF read without Java; Bio-Formats planes located with getIndex; ScanImage frames per slice averaged
--Channel selection on dimension 5 ([1 2] and 0 work); batch mode repaired; apply_transformation for all channels
--2D->3D: best slice by normalized cross-correlation, with sub-slice depth
--Console reports the optical-axis tilt and the goniometer settings that remove it
--GUI: error messages; results cleared when the images or pixel sizes change; X/Y pixel-size boxes mapped to columns/rows
--3D parameters: anisotropic image pyramid (faster and more accurate on the demo data)
+v1.4 (December 2026)
+- Runs on MATLAB R2026b without toolboxes or Java (plain image views without the Image Processing Toolbox), and in GNU Octave 11 (command-line functions; the GUI needs MATLAB)
+- No elastix wrapper toolbox (gerardus) needed: StackGPS runs elastix and transformix itself (private/sg_*.m), the same way on Windows, Linux and macOS, with the same results as through the gerardus fork; elastix is found through STACKGPS_ELASTIX_PATH or the PATH, STACKGPS_ELASTIX_THREADS sets its number of threads, STACKGPS_TMPDIR and STACKGPS_KEEP_TEMP its temporary folder
+- elastix runs in a new temporary folder and gets its files by their names there: no library in the current folder of MATLAB can be loaded into elastix (the Linux build of 5.3.1 looks for libraries in its current folder; earlier versions of StackGPS were affected too), the temporary folder may have letters outside the Windows ANSI code page with elastix 4.9.0, and on Linux a % or, with 4.9.0, a space (on Windows still no %, ! or ")
+- Errors of elastix give its exit status, the end of its log and a hint (missing DLL or library, build for another processor, Rosetta 2, no execute permission or a noexec file system, too old glibc, an older libstdc++ or parts of another glibc found through LD_LIBRARY_PATH, the lib folder of elastix, the loader's configuration, an RPATH or LD_PRELOAD, a result folder that is missing or that elastix 4.9.0 cannot use, a letter of a `\\server\share` or `\\?\` temporary folder that reaches elastix 4.9.0 as a double quote, macOS quarantine; in GNU Octave with verbose output, only the hints that need no output of elastix); on Windows, a temporary folder whose path is too long for elastix is reported before elastix starts
+- Float registration output: 16-bit values of 32768 and more no longer wrap (and bright moving images are no longer divided by 3, which gave only multiples of 3); high-pass filtering no longer clips them
+- 3D: anisotropic image pyramid for single-channel registration (faster and more accurate on the demo data); fit is the final metric of the finest level (it was that of the coarsest)
+- 2D->3D: best slice by normalized cross-correlation, with sub-slice depth and the shift in um; the printed angle has the GUI's sign (it was printed with the opposite sign); warning for non-square pixels; Cancel keeps the best slice so far
+- Pixel size read from ImageJ and OME TIFF metadata; resolution vectors are [rows(Y) cols(X) slices(Z)] (3 elements are enough); if only one image has a pixel size, the other image gets it (in the GUI, only the boxes that were not typed)
+- TIFF reading keeps the class of the file (it was converted to uint16) and reads non-square images, ImageJ hyperstack channels, OME-TIFF without Java, Bio-Formats planes by getIndex, ScanImage files with several frames per slice (averaged) and frames at one z position without a time step (as a z-stack)
+- save_tif writes calibrated ImageJ hyperstacks (pixel size, channels) and BigTIFF above 4 GB; save_tif(img) works again
+- Channel selection on dimension 5 ([1 2] and 0 work); stackGPS returns the images unfiltered, the unfiltered moving image registered (single) and a 9th output, info (3D: tilt and rotation matrix; 2D: best slice, depth, NCC per slice); images given as arrays are high-pass filtered too; a failing plot only warns
+- Batch mode repaired: registered stacks with the fixed image's pixel size, stackGPS_batch_log.csv and a summary table, in a Registered folder; apply_transformation resamples all channels of 3D results with target_channel 0, as the GUI's Transform does (`<name>_transformed.tif`, with the pixel size of the fixed image); demo_continueGPS asks for the fixed image when none is loaded
+- Console reports the optical-axis tilt and the goniometer settings that remove it (goniometer_settings.m); visualize_tranformation no longer swaps X and Y
+- GUI: Open loads every channel and lists the Bio-Formats file types; the Channel box (0 = all) and high-pass filtering apply at Register; error messages; results cleared when the images or pixel sizes change; X/Y pixel-size boxes mapped to columns/rows; 3D shift with 2 decimals, 2D shift and depth in um and the angle in degrees; Correct XYZ disabled (not implemented)
+- GNU Octave: the file dialogs list .tif and .tiff files
+- Tested on Windows 11 (MATLAB R2026b, GNU Octave 11.3) and Ubuntu 22.04 (GNU Octave 11.3): see Installation 0
 
 v1.3
--Added GUI
--Added image file compatibility through OME BIO-FORMATS
+- Added GUI
+- Added image file compatibility through OME BIO-FORMATS
 
 v1.2 
--Added batch registration mode
--Added demo scripts and more documentation.
+- Added batch registration mode
+- Added demo scripts and more documentation.
 
 v1.1
--Added 3D-to-3D registration
--Added save_tif.m for simple tif saving.
--Fixed bug with Elastix parameter file location
--Optimized Elastix parameters
+- Added 3D-to-3D registration
+- Added save_tif.m for simple tif saving.
+- Fixed bug with Elastix parameter file location
+- Optimized Elastix parameters
