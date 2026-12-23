@@ -16,16 +16,16 @@ if nargin < 5
     bVerbose = [];
 end
 
-% scimat needs [rows cols slices frames] for multichannel (5-D) images
+% voxel size [rows cols slices frames] (frames: 1)
 moving_res = double(moving_res(:)');
 fixed_res = double(fixed_res(:)');
 moving_res(end+1:4) = 1;
 fixed_res(end+1:4) = 1;
 
-% Convert images to scimat format for Elastix
-moving_image = scimat_im2scimat(moving_image, moving_res);
-fixed_image = scimat_im2scimat(fixed_image, fixed_res );
+% Images with their voxel size (private/sg_image) for elastix
+moving_image = sg_image(moving_image, moving_res);
+fixed_image = sg_image(fixed_image, fixed_res );
 
-% Execute registration through Elastix wrapper from Oxford
+% Register with the elastix program (private/sg_elastix)
 disp('3D Registration initiated...')
 [transformation, fit, registered_image, t] = reg3D(fixed_image, moving_image, bVerbose);

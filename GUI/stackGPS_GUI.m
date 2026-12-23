@@ -440,7 +440,7 @@ catch ME
         clear_results(handles);
     end
     msg = ME.message;
-    if ~strncmpi(msg, 'Registration failed', 19)   % elastix() may already say so
+    if ~strncmpi(msg, 'Registration failed', 19)   % sg_elastix may already say so
         msg = ['Registration failed: ' msg];
     end
     errordlg(msg, 'StackGPS');

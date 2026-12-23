@@ -30,7 +30,11 @@ function [ registered_image, moving_image, fixed_image, transformation, fit, mov
 %       highpassfiltering during registration (default false): both images
 %       are filtered with highpassfilt3 (sigma 50 pixels, 5 slices) before
 %       the registration, files and arrays alike, so pass unfiltered images.
-%   bVerbose: true shows the elastix output (default false).
+%   bVerbose: true shows the elastix output (default false). Where
+%       StackGPS finds elastix, its number of threads and its temporary
+%       files: environment variables STACKGPS_ELASTIX_PATH,
+%       STACKGPS_ELASTIX_THREADS, STACKGPS_TMPDIR, STACKGPS_KEEP_TEMP
+%       (README).
 %
 % Outputs:
 %   registered_image: the unfiltered moving image (selected channels)
@@ -44,11 +48,11 @@ function [ registered_image, moving_image, fixed_image, transformation, fit, mov
 %   fit: final value of the elastix metric.
 %   movingFileName, fixedFileName: files chosen in the dialogs ('' for
 %       arrays).
-%   t: elastix transform struct of the 3D registration, for transformix and
-%       apply_transformation ([] for a 2D frame). It is in physical units:
-%       give transformix a scimat with the pixel size, e.g.
-%       transformix(t, scimat_im2scimat(img, moving_res(1:3))), not a
-%       plain array (taken as 1x1x1).
+%   t: elastix transform struct of the 3D registration ([] for a 2D
+%       frame), for apply_transformation, which resamples other images
+%       (e.g. other channels) of the moving stack in the same way. It is
+%       in physical units: give apply_transformation the pixel size of
+%       the moving stack.
 %   info: 3D: rotation_matrix, optical_axis_tilt_deg, center_of_rotation.
 %       2D: best slice, sub-slice depth, shift in pixels and units, NCC per
 %       slice and the transform struct of the best slice (see findposition2D).
@@ -99,7 +103,7 @@ fixedFileName='';
 
 % GUI interface for selection of 2 tif files.
 if isempty(moving_image)
-    [movingFileName, PathName] = uigetfile('*.tif;*.tiff','Select the current moving image');
+    [movingFileName, PathName] = uigetfile(sg_tif_filter(),'Select the current moving image');
 
     if ~isequal(movingFileName,0)
         [moving_image, file_res] = tiffclassreader(fullfile(PathName,movingFileName),channels);
@@ -125,7 +129,7 @@ end
 
 if isempty(fixed_image)
 
-    [fixedFileName, PathName] = uigetfile('*.tif;*.tiff','Select the reference fixed image', [PathName movingFileName] );
+    [fixedFileName, PathName] = uigetfile(sg_tif_filter(),'Select the reference fixed image', [PathName movingFileName] );
 
     if ~isequal(fixedFileName,0)
         [fixed_image, file_res] = tiffclassreader(fullfile(PathName,fixedFileName),channels);
@@ -173,7 +177,7 @@ if isempty(fixed_res)
     fixed_res = [1 1 1 1];
     disp('No resolution information for fixed image provided, using 1x1x1 pixels.')
 end
-% [rows cols slices frames]: scimat needs the 4th element for multichannel images
+% [rows cols slices frames]: the 4th element for multichannel (5-D) images
 moving_res = double(moving_res(:)');
 fixed_res = double(fixed_res(:)');
 moving_res(end+1:4) = 1;
@@ -208,8 +212,8 @@ else
         % resample the unfiltered frame with the transform of the best slice
         t2 = info.t;
         t2.ResultImagePixelType = 'float';
-        t2.ResultImageFormat = 'mha';   % transformix writes its temporary input as .mha
-        registered_image = transformix(t2, moving_image(:,:,1,1,1));
+        t2.ResultImageFormat = 'mha';   % one result file (private/sg_transformix)
+        registered_image = sg_transformix(t2, moving_image(:,:,1,1,1));
     end
     t=[];
 end
@@ -237,12 +241,12 @@ end
 function registered_image = transform_channels(t, img, res)
 % Resample every channel of img (Y-X-Z or Y-X-Z-1-C) with the elastix
 % transform t, as single (float output: no clipping or wrapping of 16-bit
-% data). One channel at a time: transformix takes 3-D scimats.
+% data). One channel at a time (private/sg_transformix, sg_image).
 t.ResultImagePixelType = 'float';
 t.ResultImageFormat = 'mha';
 registered_image = [];
 for ch = 1:size(img, 5)
-    reg = transformix(t, scimat_im2scimat(img(:, :, :, 1, ch), res(1:3)));
+    reg = sg_transformix(t, sg_image(img(:, :, :, 1, ch), res(1:3)));
     registered_image = cat(5, registered_image, reg.data);
 end
 end

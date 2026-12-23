@@ -5,7 +5,7 @@ warning('off','MATLAB:imagesci:tiffmexutils:libtiffWarning');
 
 % GUI interface for selection of 2 tif files. 
 
-[movingFileName PathName] = uigetfile('*.tif;*.tiff','Select the current moving image');
+[movingFileName PathName] = uigetfile(sg_tif_filter(),'Select the current moving image');
 
 if ~isequal(movingFileName,0)
       moving_image = tiffclassreader(fullfile(PathName,movingFileName));
@@ -14,7 +14,7 @@ else
     error('No moving file.');
 end
 
-[fixedFileName PathName] = uigetfile('*.tif;*.tiff','Select the reference fixed image', [PathName movingFileName] );
+[fixedFileName PathName] = uigetfile(sg_tif_filter(),'Select the reference fixed image', [PathName movingFileName] );
 
 reuse_fixed=false;
 if ~isequal(fixedFileName,0)

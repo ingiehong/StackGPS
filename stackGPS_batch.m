@@ -56,7 +56,7 @@ PathName='';
 fixed_file_res = [];
 moving_file_res = {};
 if nargin < 2 || isempty(fixed_image)
-    [fixedFileName, PathName] = uigetfile('*.tif;*.tiff','Select the reference fixed image');
+    [fixedFileName, PathName] = uigetfile(sg_tif_filter(),'Select the reference fixed image');
     if isequal(fixedFileName,0)
         error('No target fixed image file.');
     end
@@ -73,7 +73,7 @@ else
 end
 
 if nargin < 1 || isempty(moving_image)
-    [movingFileName, movingPathName] = uigetfile('*.tif;*.tiff','Select the multiple moving images', PathName, 'MultiSelect', 'on');
+    [movingFileName, movingPathName] = uigetfile(sg_tif_filter(),'Select the multiple moving images', PathName, 'MultiSelect', 'on');
     if isequal(movingFileName,0)
         error('No moving files.');
     end

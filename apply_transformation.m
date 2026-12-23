@@ -11,9 +11,11 @@ function [transformed_image, target_image] = apply_transformation( target_FileNa
 % target_image (optional): the image itself (Y-X-Z or Y-X-Z-1-C), used as
 %   given instead of reading the file
 %
-% transformed_image: scimat struct, .data single (Y-X-Z or Y-X-Z-1-C) on the
-%   grid of the fixed image. The file is saved as uint16 (values rounded
-%   and clipped to 0..65535) with the pixel size of the fixed image.
+% transformed_image: image struct, .data single (Y-X-Z or Y-X-Z-1-C) on the
+%   grid of the fixed image, .axis(k).size/.spacing/.min and .rotmat (the
+%   scimat layout of earlier versions, see private/sg_image). The file is
+%   saved as uint16 (values rounded and clipped to 0..65535) with the
+%   pixel size of the fixed image.
 %
 % ex) [transformed_image, target_image] = apply_transformation(fullfile(sg.movingPathName,sg.movingFileName), 2, sg.moving_res, sg.t);
 %
@@ -42,9 +44,9 @@ target_res(end+1:3) = 1;
 % Float output: 16-bit values >= 2^15 would wrap with "short"
 t.ResultImagePixelType = 'float';
 t.ResultImageFormat = 'mha';
-% One channel at a time (3-D scimat each)
+% One channel at a time, with transformix (private/sg_transformix)
 for ch = 1:size(target_image, 5)
-    reg = transformix( t, scimat_im2scimat(target_image(:, :, :, 1, ch), target_res(1:3)));
+    reg = sg_transformix( t, sg_image(target_image(:, :, :, 1, ch), target_res(1:3)));
     if ch == 1
         transformed_image = reg;
     else

@@ -68,7 +68,7 @@ for i=1:nz
         waitbar(i/nz,h,sprintf('Registering individual stacks...%d of %d', i, nz));
     end
 
-    % Execute registration through Elastix wrapper from Oxford
+    % Register with the elastix program (private/sg_elastix)
     [transformation(i,:), fit(i), registered_image(:,:,i), t_slice{i}] = reg2D(fixed_image(:,:,i), moving_image, bVerbose);
     ncc(i) = overlap_ncc(fixed_image(:,:,i), registered_image(:,:,i));
     n_registered = i;
