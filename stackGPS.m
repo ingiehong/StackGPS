@@ -3,6 +3,7 @@ function [ registered_image, moving_image, fixed_image, transformation, fit, mov
 % transformation. Output X,Y,Z,rotational offsets to aid physical adjustment of specimen to same position.
 %
 %   stackGPS            (no inputs, no outputs) opens the StackGPS GUI
+%                       (MATLAB only: GNU Octave stops with stackGPS:noGUI)
 %
 %   [registered_image, moving_image, fixed_image, transformation, fit, ...
 %       movingFileName, fixedFileName, t, info] = stackGPS(moving_image, ...
@@ -25,7 +26,8 @@ function [ registered_image, moving_image, fixed_image, transformation, fit, mov
 %   channels is the specific channel set to be used for registration:
 %       1, 2, ... or a vector, ex) [1 2] for two channels (multichannel
 %       registration); 0 = all channels. Default 1. A channel the image
-%       does not have is an error (stackGPS:channel).
+%       does not have is an error (stackGPS:channel; for a file chosen in
+%       the dialog, tiffclassreader:channel).
 %   use_highpassfilt is a boolean flag (true/false) for use of
 %       highpassfiltering during registration (default false): both images
 %       are filtered with highpassfilt3 (sigma 50 pixels, 5 slices) before

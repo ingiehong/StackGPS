@@ -1,7 +1,7 @@
 function visualize3D(img1, img2, ignore, channel)
-% Shows alignment of to images in a z_axis movie format
-% img1 = fixed_image.data
-% img2 = registered_moving_image.data
+% Shows alignment of two images in a z_axis movie format
+% img1 = fixed image (e.g. fixed_image, an output of stackGPS)
+% img2 = registered moving image (e.g. registered_image of stackGPS)
 % ignore = percentage of brightest and darkest pixels to ignore to enhance
 % image contrast
 % channel = channel to show (index into dimension 5, default 1). 0, a
@@ -14,7 +14,7 @@ function visualize3D(img1, img2, ignore, channel)
 % is shown against every slice.
 %
 % i.e. one can run:
-% visualize3d(fixed_image.data,registered_image)
+% visualize3D(fixed_image, registered_image)
 %
 % Ingie Hong, Johns Hopkins Medical Institute, 2018
 

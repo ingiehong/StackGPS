@@ -57,7 +57,7 @@ xlabel('X-axis - Pixels')
 ylabel('Z-axis - Pixels')
 % Set colormap to magma for high contrast
 try
-    s = load('cmap.mat');
+    s = load(fullfile(fileparts(mfilename('fullpath')), 'cmap.mat'));
     set(hf, 'Colormap', s.cmap);
 catch
     set(hf, 'Colormap', gray(256));  % cmap.mat (StackGPS folder) not found

@@ -8,7 +8,7 @@ function [registered_image, transformation, fit, best_slice, info] = findpositio
 %   res (optional): voxel size of fixed_image [rows cols slices] for the
 %       depth and the shift in physical units (default [1 1 1])
 %
-% Every slice is registered to the frame (rigid 2D, elastix). The best
+% The frame is registered to every slice (rigid 2D, elastix). The best
 % slice is the one whose registered frame has the highest normalized
 % cross-correlation (NCC) with the fixed slice at full resolution, over
 % their overlap. elastix's metric value (fit), estimated from random
@@ -120,7 +120,7 @@ info.cancelled = cancelled;
 info.n_registered = n_registered;
 
 % Present transformation parameters
-disp([num2str(best_slice) 'th slice of fixed reference image corresponds best to the moving image' ...
+disp(['Slice ' num2str(best_slice) ' of the fixed reference image corresponds best to the moving image' ...
     ' (sub-slice estimate ' num2str(z_sub, '%.2f') ', depth ' num2str(info.z_um, '%.2f') ' units).']);
 disp(['Transformation X-Y (pixels): ' num2str(info.translation_px) ...
     '   (units: ' num2str(info.translation_um) ')']);

@@ -3,9 +3,11 @@ function [transformed_image, target_image] = apply_transformation( target_FileNa
 % registration
 %
 % target_FileName is the source image filename, for use of loading and also
-% saving with '_transformed.tif' postfix
+% saving with '_transformed.tif' postfix (next to the file; with target_image
+% and an empty file name '', image_transformed.tif in the current folder)
 % target_channel: channel(s) to read from the file, 1, 2, ... or a vector;
-%   0 = all channels. Only used when the image is read from the file.
+%   0 = all channels; default 1. Only used when the image is read from
+%   the file.
 % target_res: voxel size [rows(Y) cols(X) slices(Z)] of the target image
 % t: transformation struct of a 3D registration (8th output of stackGPS)
 % target_image (optional): the image itself (Y-X-Z or Y-X-Z-1-C), used as
@@ -16,6 +18,8 @@ function [transformed_image, target_image] = apply_transformation( target_FileNa
 %   scimat layout of earlier versions, see private/sg_image). The file is
 %   saved as uint16 (values rounded and clipped to 0..65535) with the
 %   pixel size of the fixed image.
+% target_image: the image that was transformed (as read from the file, or
+%   as given).
 %
 % ex) [transformed_image, target_image] = apply_transformation(fullfile(sg.movingPathName,sg.movingFileName), 2, sg.moving_res, sg.t);
 %

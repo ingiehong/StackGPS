@@ -1,6 +1,6 @@
 function [transformation, fit, registered_image, t] = reg2D(fixed, target, bVerbose)
 % reg2D is a wrapper for ELASTIX for 2D-to-2D registration
-% Given two 2D matrix images (fixed, target) it finds a Euler transfomation
+% Given two 2D matrix images (fixed, target) it finds a Euler transformation
 % that minimizes a fit function through ELASTIX registration.
 %
 % t is the elastix transform struct (in pixel units, as the images are

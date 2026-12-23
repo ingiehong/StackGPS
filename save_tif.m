@@ -19,7 +19,12 @@ function save_tif(img, outputFileName, res)
 % GNU Octave's imwrite cannot write these tags: there the pages are saved
 % without them (warning save_tif:metadata when channels, frames or a pixel
 % size are dropped), and only as 8- or 16-bit pages (other classes are
-% saved as uint16, warning save_tif:class).
+% saved as uint16, warning save_tif:class); a GNU Octave whose
+% GraphicsMagick is limited to 8 bits writes 8-bit pages only (16-bit data
+% scaled to 0-255). Octave also stores outputFileName as given (e.g. a
+% full path) in the file (TIFF tag DocumentName). An existing file is
+% replaced. In MATLAB, more than 4 GB of pixel data are written as a
+% BigTIFF.
 %
 % Ingie Hong, Johns Hopkins Medical Institute, 2016
 

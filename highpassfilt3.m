@@ -5,7 +5,8 @@ function filtered_images = highpassfilt3(raw_image,sigma)
 % sigma: gaussian filter kernel width (sigma/10 along z)
 %
 % Each channel is shifted so that its minimum is 0. The result is int16 for
-% integer input when every value fits (always the case for data below 2^15),
+% integer input when every value fits (always the case when max - min of
+% each channel is below 2^14: the result can reach twice that range),
 % otherwise single, so bright 16-bit data are not clipped.
 %
 % imgaussfilt3 belongs to the Image Processing Toolbox. Without it the same

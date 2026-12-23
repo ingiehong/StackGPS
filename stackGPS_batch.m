@@ -22,8 +22,10 @@ function [registered_image, moving_image, fixed_image, transformation, fit, movi
 %
 %   Each moving stack is registered by stackGPS. TRANSFORMATION has one row
 %   per moving stack (elastix order: theta_x theta_y theta_z in radians,
-%   then t_x t_y t_z in units of RES), FIT one value per stack, and T and
-%   INFO are cell arrays (see stackGPS). The saved stacks are the unfiltered
+%   then t_x t_y t_z in units of RES), FIT one value per stack, and
+%   REGISTERED_IMAGE (single), MOVING_IMAGE (channels selected),
+%   MOVINGFILENAME, T and INFO are cell arrays with one element per stack
+%   (see stackGPS). The saved stacks are the unfiltered
 %   moving images resampled onto the fixed grid, in the class of the input
 %   (float input is saved as uint16), as ImageJ hyperstacks with the pixel
 %   size of the fixed image (if only the moving files store one, the pixel

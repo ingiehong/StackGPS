@@ -1,8 +1,8 @@
 
-% Demo script for starting a StackGPS_batch session 
+% Demo script for starting a stackGPS_batch session 
 % Resolution values are default for 20X Sutter 2P microscope at 1024x1024,3x zoom
 % acquisition and 1um z-steps.
-% If multi-channel, StackGPS_batch will attempt to do multichannel
+% If multi-channel, stackGPS_batch will attempt to do multichannel
 % registration.
 %
 % Ingie Hong, Johns Hopkins Medical Institute, 2016

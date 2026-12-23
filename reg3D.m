@@ -1,8 +1,10 @@
 function [transformation, fit, registered_image, t] = reg3D(fixed, target, bVerbose)
 % reg3D is a wrapper for ELASTIX for 3D-to-3D registration
-% Given two 3D matrix images (fixed, target) it finds a Euler transfomation
+% Given two 3D images (fixed, target) it finds a Euler transformation
 % that minimizes a fit function through ELASTIX registration.
-% Multi-channel images also supported (X Y Z T=1 C)
+% Multi-channel images also supported (Y-X-Z-1-C). fixed and target are
+% image structs (.data, .axis(k).spacing), as findposition3D makes them
+% (private/sg_image), not plain arrays.
 
 %tic
 [execution_path,~,~] = fileparts( mfilename('fullpath') );

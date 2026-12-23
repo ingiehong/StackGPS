@@ -9,6 +9,10 @@ function [registered_image, transformation, fit, t] = findposition3D( moving_ima
 %
 %   registered_image is single: the parameter files ask elastix for a
 %   "float" result, so 16-bit data keep their full range (no scaling).
+%   transformation: elastix Euler parameters [rx ry rz tx ty tz] (radians;
+%   units of the voxel size), mapping fixed to moving coordinates; fit: the
+%   final elastix metric value (last iteration of the finest level); t: the
+%   elastix transform struct, for apply_transformation.
 %
 % Ingie Hong, Johns Hopkins Medical Institute, 2016
 

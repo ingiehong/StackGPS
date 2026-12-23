@@ -10,11 +10,12 @@ function [imageStack, pixel_size] = tiffclassreader(fname, channels)
 %           error 'tiffclassreader:channel'.
 %
 % imageStack : rows x columns x slices for one channel and rows x columns x slices
-%              x 1 x channels for several (scimat X-Y-Z-T-C order), in the class of the
+%              x 1 x channels for several (scimat Y-X-Z-T-C order), in the class of the
 %              file. Only the first time point and the first series are returned; a file
 %              with several time points, a single z position and no time step is read as a
 %              z-stack (its time points as slices).
-% pixel_size : [rows(Y) columns(X) slices(Z) 1] in um, or [] if the file holds none.
+% pixel_size : [rows(Y) columns(X) slices(Z) 1] in um, or [] if the file holds none
+%              (always [] for ScanImage files: their pixel size is not read).
 %
 % File types:
 %  - OME-TIFF (*.ome.tif/.ome.tiff/.ome.btf/.ome.tf2/.ome.tf8, or OME-XML in the
@@ -29,7 +30,9 @@ function [imageStack, pixel_size] = tiffclassreader(fname, channels)
 %  - Other formats (Zeiss *.czi, Bruker/Prairie *.xml, ...): Bio-Formats, which needs a
 %    Java runtime and bfmatlab (https://www.openmicroscopy.org/bio-formats/downloads/).
 % GNU Octave's imfinfo (GraphicsMagick) leaves ImageDescription empty and returns the TIFF
-% ImageDescription as Comment, which is used instead.
+% ImageDescription as Comment, which is used instead. A GNU Octave whose GraphicsMagick is
+% limited to 8 bits (it warns: your version of GraphicsMagick limits images to 8 bits per
+% pixel), e.g. Octave 11.3 from conda-forge on Linux, reads 16-bit TIFFs as uint8 (0-255).
 %
 % Ingie Hong, Johns Hopkins Medical Institute, 2016-2019
 

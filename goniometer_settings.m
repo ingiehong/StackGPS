@@ -30,6 +30,8 @@ function g = goniometer_settings(euler_rad, cfg)
 %   g.yaw_left_deg       in-plane rotation that two goniometers cannot remove
 %   g.naive_dx_deg, g.naive_dy_deg  the displayed -theta_x, -theta_y
 %   g.naive_residual_tilt_deg       tilt left if those were dialled instead
+%   g.residual_tilt_deg  tilt left after these settings (~0 by construction)
+%   g.lower              cfg.lower ('x' or 'y'; not an angle)
 %
 % Why: StackGPS displays -theta of a Z-X-Y Euler decomposition with the
 % in-plane rotation applied LAST. The Go2-stage has no in-plane axis and its
