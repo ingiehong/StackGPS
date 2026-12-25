@@ -36,7 +36,7 @@ function [ registered_image, moving_image, fixed_image, transformation, fit, mov
 %       StackGPS finds elastix, its number of threads and its temporary
 %       files: environment variables STACKGPS_ELASTIX_PATH,
 %       STACKGPS_ELASTIX_THREADS, STACKGPS_TMPDIR, STACKGPS_KEEP_TEMP
-%       (README).
+%       (docs/elastix.md).
 %
 % Outputs:
 %   registered_image: the unfiltered moving image (selected channels)
